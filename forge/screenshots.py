@@ -22,8 +22,11 @@ import io
 import json
 import os
 import shutil
+import socket
 import subprocess
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from PIL import Image, ImageChops
@@ -114,6 +117,17 @@ XERS_MACROS = [
 X20SFLEX_MACROS = [
     "model-rf-flex.lua",
 ]
+
+# Screens no macro can show (the emergency mode restarts the firmware, which
+# stops the macro): taken through run_wasm.js --serve, after the commands given
+# for each screenshot (name -> list of (command, arguments)).
+X20S_SERVED_SCREENSHOTS = {
+    "emergency.png": [("reload", {"what": "emergency"})],  # returns once the emergency screen is displayed
+}
+
+ALL_SERVED_SCREENSHOTS = {
+    "X20S_FCC": X20S_SERVED_SCREENSHOTS,
+}
 
 ALL_MACROS = {
     "X20S_FCC": X20S_MACROS,
@@ -255,7 +269,57 @@ def setup_builddir(version, radio):
             archive.extractall(audio_build_dir)
 
 
-def run_macros(version, radio, macros, force=False):
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def simulator_command(port, name, **args):
+    """Sends a command to run_wasm.js --serve, returns its JSON result."""
+    url = f"http://127.0.0.1:{port}/{name}?{urllib.parse.urlencode(args)}"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            result = json.load(response)
+    except urllib.error.HTTPError as e:  # a failed command answers 400 with its JSON result
+        result = json.load(e)
+    if not result.get("ok"):
+        raise RuntimeError(f"{name} failed: {result}")
+    return result
+
+
+def take_served_screenshot(run_wasm_path, js_path, name, commands):
+    """Starts the simulator behind run_wasm.js --serve, sends it the commands,
+    then saves its screen in build/screenshots/<name>."""
+    port = free_port()
+    server = subprocess.Popen([
+            "node", run_wasm_path, js_path,
+            "--root-directory", BUILD_DIR,
+            "--serve", "--port", str(port),
+        ], cwd=BUILD_DIR)
+    try:
+        deadline = time.time() + 60
+        while True:
+            if server.poll() is not None:
+                raise RuntimeError(f"The simulator exited ({server.returncode}) before serving")
+            try:
+                simulator_command(port, "status")
+                break
+            except urllib.error.URLError:
+                if time.time() > deadline:
+                    raise RuntimeError(f"No simulator serving on port {port} after 60 s")
+                time.sleep(0.5)
+        for command, args in commands:
+            simulator_command(port, command, **args)
+        out = os.path.join(BUILD_DIR, "screenshots", name)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        simulator_command(port, "screenshot", out=out)
+    finally:
+        server.kill()
+        server.wait()
+
+
+def run_macros(version, radio, macros, served_screenshots, force=False):
     run_wasm_path = fetch_run_wasm(force=force)
     js_path = fetch_simulator(version, radio, force=force)
     setup_builddir(version, radio)
@@ -265,6 +329,8 @@ def run_macros(version, radio, macros, force=False):
                 "--root-directory", BUILD_DIR,
                 "--macro", f'USER:/macros/{macro}',
             ], check=True, cwd=BUILD_DIR)
+    for name, commands in served_screenshots.items():
+        take_served_screenshot(run_wasm_path, js_path, name, commands)
 
 
 def save_diff_image(ref_path, new_path, diff_path):
@@ -330,7 +396,7 @@ def main():
     parser.add_argument("--release", required=True, help="e.g. nightly26")
     parser.add_argument("--force", action="store_true", help="download even if already cached")
     parser.add_argument("--radio", help="e.g. X20S_FCC")
-    parser.add_argument("filter", nargs="?", default=None, help='e.g. "model-*.lua" to only run matching macros')
+    parser.add_argument("filter", nargs="?", default=None, help='e.g. "model-*.lua" to only run matching macros, "emergency.png" for the emergency mode screenshot')
     args = parser.parse_args()
 
     if os.path.exists(BUILD_DIR):
@@ -340,10 +406,12 @@ def main():
     for radio, macros in ALL_MACROS.items():
         if args.radio and args.radio != radio:
             continue
+        served_screenshots = ALL_SERVED_SCREENSHOTS.get(radio, {})
         if args.filter:
             macros = [m for m in macros if fnmatch.fnmatch(m, args.filter)]
-        if macros:
-            run_macros(args.release, radio, macros, args.force)
+            served_screenshots = {n: c for n, c in served_screenshots.items() if fnmatch.fnmatch(n, args.filter)}
+        if macros or served_screenshots:
+            run_macros(args.release, radio, macros, served_screenshots, args.force)
 
     if os.path.exists(os.path.join(BUILD_DIR, "screenshots")):
         copy_screenshots()
