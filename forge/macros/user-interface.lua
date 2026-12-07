@@ -20,6 +20,13 @@ simulator.loadModel("fwexample.bin")
 simulator.pressKey(KEY_ENTER) -- Ack the checklist warnings
 simulator.setAnalog(throttleStickIndex, 100)
 --
+-- *** reduced RF power modes
+simulator.setRfMode("reduced")
+--simulator.setRfMode("off")
+--simulator.setRfMode("default")
+simulator.sleep(1) -- wait for sim
+simulator.screenshot("/screenshots/keyboard-text-azerty.png")
+--
 -- *** reset menu (from main page)
 simulator.pressKey(KEY_ENTER, 0.6) -- Contextual menu
 simulator.screenshot("/screenshots/resetmenu.png") -- Reset menu
