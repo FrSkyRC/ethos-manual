@@ -22,10 +22,19 @@ simulator.setAnalog(throttleStickIndex, 100)
 --
 -- *** reduced RF power modes
 simulator.setRfMode("reduced")
---simulator.setRfMode("off")
---simulator.setRfMode("default")
 simulator.sleep(1) -- wait for sim
 simulator.screenshot("/screenshots/ui-rfmode-reduced.png")
+--
+--
+-- *** reduced RF power modes
+simulator.sleep(1) -- wait for sim
+simulator.screenshot("/screenshots/ui-rfmode-off.png")
+--
+--
+-- *** reduced RF power modes
+simulator.setRfMode("default")
+simulator.sleep(1) -- wait for sim
+simulator.screenshot("/screenshots/ui-rfmode-default.png")
 --
 -- *** reset menu (from main page)
 simulator.pressKey(KEY_ENTER, 0.6) -- Contextual menu
