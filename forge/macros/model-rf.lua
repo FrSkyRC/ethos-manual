@@ -140,6 +140,7 @@ simulator.pressKey(KEY_RTN) -- exit
 simulator.turnRotaryEncoder(1) -- scroll to range check
 simulator.screenshot("/screenshots/model-rf-access-rx1-rangecheck-select.png")
 simulator.pressKey(KEY_ENTER) -- y
+simulatorSleep(1) -- wait 
 simulator.screenshot("/screenshots/model-rf-access-rx1-rangecheck.png")
 simulator.touch(618, 302) -- touch cancel (RTN doesn't work)
 --
