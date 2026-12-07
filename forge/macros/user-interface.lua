@@ -25,7 +25,7 @@ simulator.setRfMode("reduced")
 --simulator.setRfMode("off")
 --simulator.setRfMode("default")
 simulator.sleep(1) -- wait for sim
-simulator.screenshot("/screenshots/keyboard-text-azerty.png")
+simulator.screenshot("/screenshots/ui-rfmode-reduced.png")
 --
 -- *** reset menu (from main page)
 simulator.pressKey(KEY_ENTER, 0.6) -- Contextual menu
