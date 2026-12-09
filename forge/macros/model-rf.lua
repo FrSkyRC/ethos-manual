@@ -30,7 +30,7 @@ simulator.screenshot("/screenshots/model-rf-access-register-waiting.png")
 simulatorSleep(8) -- wait 
 simulator.screenshot("/screenshots/model-rf-access-register-rx-connected.png")
 simulator.pressKey(KEY_ENTER)
-simulatorSleep(4) -- wait 
+simulatorSleep(3) -- registration OK after 2 s, its toast stays 2 s
 simulator.screenshot("/screenshots/model-rf-access-register-registration-ok.png")
 --simulator.pressKey(KEY_ENTER) -- accept
 simulatorSleep(4) -- wait for toast to disappear
@@ -45,7 +45,7 @@ simulator.turnRotaryEncoder(1) -- scroll to r9m
 simulator.screenshot("/screenshots/model-rf-access-rx1-select-rx2.png")
 simulator.turnRotaryEncoder(-1) -- scroll back to rx1
 simulator.pressKey(KEY_ENTER) -- select rx
-simulatorSleep(1) -- wait 
+simulatorSleep(3) -- bind OK after 2 s, its toast stays 2 s
 simulator.screenshot("/screenshots/model-rf-access-rx1-bind-ok.png")
 simulatorSleep(4) -- wait for toast to disappear
 -- simulator.screenshot("./screenshot15.png")
@@ -66,7 +66,7 @@ simulator.pressKey(KEY_ENTER) -- commence bind
 simulatorSleep(4) -- wait 
 simulator.turnRotaryEncoder(2) -- scroll to r9mini
 simulator.pressKey(KEY_ENTER) -- commence bind
-simulatorSleep(1) -- wait 
+simulatorSleep(3) -- bind OK after 2 s, its toast stays 2 s
 simulator.screenshot("/screenshots/model-rf-access-rx2-bind-ok.png")
 simulatorSleep(4) -- wait for toast to disappear
 -- simulator.screenshot("./screenshot15.png")

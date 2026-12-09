@@ -216,6 +216,12 @@ def fetch_run_wasm(force=False):
     return download(RUN_WASM_URL, run_wasm_path, force=force)
 
 
+def run_wasm_supports(run_wasm_path, option):
+    """Whether this run_wasm.js knows the command line option."""
+    with open(run_wasm_path, encoding="utf-8") as f:
+        return f"'{option}'" in f.read()
+
+
 def fetch_simulator(release, radio, force=False):
     """Downloads and unzips the simulator WASM for a given release / radio,
     then returns the path to the JS glue file to pass to run_wasm.js.
@@ -319,16 +325,23 @@ def take_served_screenshot(run_wasm_path, js_path, name, commands):
         server.wait()
 
 
-def run_macros(version, radio, macros, served_screenshots, force=False):
+def run_macros(version, radio, macros, served_screenshots, force=False, simulator=None, real_time=False):
     run_wasm_path = fetch_run_wasm(force=force)
-    js_path = fetch_simulator(version, radio, force=force)
+    if not real_time and not run_wasm_supports(run_wasm_path, "--virtual-time"):
+        # A run_wasm.js cached before --virtual-time: an older version ignores the option
+        run_wasm_path = fetch_run_wasm(force=True)
+        if not run_wasm_supports(run_wasm_path, "--virtual-time"):
+            raise RuntimeError("run_wasm.js has no --virtual-time yet: use --real-time")
+    js_path = os.path.abspath(simulator) if simulator else fetch_simulator(version, radio, force=force)
     setup_builddir(version, radio)
+    # Macros on the virtual time of the simulator (same screenshots on any machine), unless --real-time
+    virtual_time = [] if real_time else ["--virtual-time"]
     for macro in macros:
         subprocess.run([
                 "node", run_wasm_path, js_path,
                 "--root-directory", BUILD_DIR,
                 "--macro", f'USER:/macros/{macro}',
-            ], check=True, cwd=BUILD_DIR)
+            ] + virtual_time, check=True, cwd=BUILD_DIR)
     for name, commands in served_screenshots.items():
         take_served_screenshot(run_wasm_path, js_path, name, commands)
 
@@ -397,7 +410,12 @@ def main():
     parser.add_argument("--force", action="store_true", help="download even if already cached")
     parser.add_argument("--radio", help="e.g. X20S_FCC")
     parser.add_argument("filter", nargs="?", default=None, help='e.g. "model-*.lua" to only run matching macros, "emergency.png" for the emergency mode screenshot')
+    parser.add_argument("--simulator", help="JS glue of a simulator built locally (e.g. ethos/build/wasm-X20S/simulator/X20S_FCC.js) instead of the release one, needs --radio")
+    parser.add_argument("--real-time", action="store_true", help="run the macros on the real clock instead of the virtual time of the simulator")
     args = parser.parse_args()
+
+    if args.simulator and not args.radio:
+        parser.error("--simulator needs --radio")
 
     if os.path.exists(BUILD_DIR):
         shutil.rmtree(BUILD_DIR)
@@ -411,7 +429,7 @@ def main():
             macros = [m for m in macros if fnmatch.fnmatch(m, args.filter)]
             served_screenshots = {n: c for n, c in served_screenshots.items() if fnmatch.fnmatch(n, args.filter)}
         if macros or served_screenshots:
-            run_macros(args.release, radio, macros, served_screenshots, args.force)
+            run_macros(args.release, radio, macros, served_screenshots, args.force, args.simulator, args.real_time)
 
     if os.path.exists(os.path.join(BUILD_DIR, "screenshots")):
         copy_screenshots()
