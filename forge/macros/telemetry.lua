@@ -78,12 +78,12 @@ simulator.pressKey(KEY_RTN) -- back to telem list
 --
 -- rx vfr sensor
 --
-simulator.turnRotaryEncoder(1) -- scroll to rx vfr
+simulator.turnRotaryEncoder(4) -- scroll to rx vfr
 simulator.screenshot("/screenshots/model-telemetry-edit-rx-vfr-sensor-select.png")
 --
 --adc2 sensor
 --
-simulator.turnRotaryEncoder(6) -- scroll to adc2
+simulator.turnRotaryEncoder(1) -- scroll to adc2
 simulator.pressKey(KEY_ENTER) -- open edit options
 simulator.turnRotaryEncoder(1) -- scroll to edit
 simulator.screenshot("/screenshots/model-telemetry-edit-adc2-sensor-select.png")
@@ -97,7 +97,7 @@ simulator.pressKey(KEY_RTN) -- back to telem list
 -- 
 -- vspeed sensor
 --
-simulator.turnRotaryEncoder(-1) -- scroll to vspeed
+simulator.turnRotaryEncoder(8) -- scroll to vspeed
 simulator.pressKey(KEY_ENTER) -- open edit options
 simulator.turnRotaryEncoder(1) -- scroll to edit
 simulator.pressKey(KEY_ENTER) -- edit
@@ -198,7 +198,7 @@ simulator.turnRotaryEncoder(1) -- scroll to current sensor
 simulator.pressKey(KEY_ENTER)
 simulator.turnRotaryEncoder(1) -- scroll to voltage source
 simulator.pressKey(KEY_ENTER)
-simulator.turnRotaryEncoder(2) -- scroll to vfas sensor
+simulator.turnRotaryEncoder(3) -- scroll to vfas sensor
 simulator.pressKey(KEY_ENTER)
 simulator.screenshot("/screenshots/model-telemetry-calculated-sensor-power-2.png")
 simulator.turnRotaryEncoder(-9) -- scroll back to function
