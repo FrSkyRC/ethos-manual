@@ -31,15 +31,15 @@ simulator.screenshot("/screenshots/model-telemetry-tab-options.png")
 simulator.turnRotaryEncoder(5) -- scroll to delete option
 simulator.pressKey(KEY_ENTER) -- select
 simulator.pressKey(KEY_ENTER) -- confirm delete
-simulator.sleep(1) -- wait 
+simulatorSleep(1) -- wait 
 
 simulator.pressKey(KEY_ENTER) -- open menu
 simulator.turnRotaryEncoder(2) -- scroll to discover option 
 simulator.screenshot("/screenshots/model-telemetry-discover-new-sensors-select.png")
 simulator.pressKey(KEY_ENTER) -- enable
-simulator.sleep(10) -- wait to get going
+simulatorSleep(10) -- wait to get going
 simulator.screenshot("/screenshots/model-telemetry-discover-new-sensors-searching.png")
-simulator.sleep(30) -- wait 
+simulatorSleep(30) -- wait 
 simulator.screenshot("/screenshots/model-telemetry-discover-new-sensors-result.png")
 -- after discovery focus is still on [+] menu
 --simulator.pressKey(KEY_ENTER) -- open
@@ -125,7 +125,7 @@ simulator.pressKey(KEY_ENTER) -- enable
 simulator.screenshot("/screenshots/model-telemetry-diy-sensor-edit.png")
 simulator.turnRotaryEncoder(2) -- scroll to auto detect
 simulator.pressKey(KEY_ENTER)
-simulator.sleep(1) -- wait 
+simulatorSleep(1) -- wait 
 simulator.screenshot("/screenshots/model-telemetry-diy-sensor-auto-detect.png")
 simulator.pressKey(KEY_ENTER) -- close dialog
 simulator.pressKey(KEY_RTN) -- deselect
@@ -412,7 +412,7 @@ simulator.pressKey(KEY_ENTER)
 --
 simulator.screenshot("/screenshots/model-telemetry-edit-custom-sensor-internal-value-max.png")
 simulator.setAnalog(throttleStickIndex, -100) -- set thr to -100
-simulator.sleep(0.6) -- wait 
+simulatorSleep(0.6) -- wait 
 simulator.screenshot("/screenshots/model-telemetry-edit-custom-sensor-internal-value-min.png")
 simulator.pressKey(KEY_RTN) -- deselect
 simulator.pressKey(KEY_RTN) -- exit
@@ -441,9 +441,9 @@ simulator.turnRotaryEncoder(1) -- scroll to bluetooth
 simulator.pressKey(KEY_ENTER) -- enable
 --simulator.pressKey(KEY_ENTER)
 --simulator.pressKey(KEY_ENTER) -- confirm stop audio bt
-simulator.sleep(3) -- wait 
+simulatorSleep(3) -- wait 
 simulator.screenshot("/screenshots/model-telemetry-bt-option.png")
-simulator.sleep(5) -- wait 
+simulatorSleep(5) -- wait 
 simulator.pressKey(KEY_ENTER) -- turn off BT
 --
 simulator.turnRotaryEncoder(1) -- scroll to fbus via sport connector
@@ -482,7 +482,7 @@ simulator.pressKey(KEY_ENTER) -- delete all sensors
 simulator.screenshot("/screenshots/model-telemetry-sensors-delete-confirm.png")
 --simulator.pressKey(KEY_RTN) -- cancel
 simulator.pressKey(KEY_ENTER) -- confirm delete all sensors
-simulator.sleep(0.6) -- wait 
+simulatorSleep(0.6) -- wait 
 simulator.screenshot("/screenshots/model-telemetry-sensors-deleted.png")
 ]]--
 --
