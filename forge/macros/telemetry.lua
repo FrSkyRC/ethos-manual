@@ -276,7 +276,7 @@ simulator.turnRotaryEncoder(1) -- scroll to source
 simulator.pressKey(KEY_ENTER) -- edit source
 simulator.turnRotaryEncoder(11) -- scroll to source category telem
 simulator.pressKey(KEY_ENTER) -- y
-simulator.turnRotaryEncoder(10) -- scroll to current
+simulator.turnRotaryEncoder(11) -- scroll to current
 simulator.pressKey(KEY_ENTER) --
 --
 simulator.turnRotaryEncoder(1) -- scroll to add
