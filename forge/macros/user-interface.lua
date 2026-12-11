@@ -21,8 +21,17 @@ simulator.pressKey(KEY_ENTER) -- Ack the checklist warnings
 simulator.setAnalog(throttleStickIndex, 100)
 --
 -- *** reduced RF power modes
+simulator.setRfMode("off")
 simulator.sleep(1) -- wait for sim
 simulator.screenshot("/screenshots/ui-rfmode-off.png", {x=0, y=0, w=800, h=90}) -- Top bar only
+--
+simulator.setRfMode("reduced")
+simulator.sleep(1) -- wait for sim
+simulator.screenshot("/screenshots/ui-rfmode-reduced.png", {x=0, y=0, w=800, h=90}) -- Top bar only
+--
+--simulator.setRfMode("default")
+--simulator.sleep(1) -- wait for sim
+--simulator.screenshot("/screenshots/ui-rfmode-default.png", {x=0, y=0, w=800, h=90}) -- Top bar only
 --
 -- *** reset menu (from main page)
 simulator.pressKey(KEY_ENTER, 0.6) -- Contextual menu
