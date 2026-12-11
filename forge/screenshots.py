@@ -82,6 +82,7 @@ X20S_MACROS = [
     "model-lua.lua",
     # system
     "system-menu.lua",
+    "system-em-test.lua",
     # ui
     "user-interface.lua",
     "mainview.lua",
