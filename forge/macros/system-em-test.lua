@@ -24,7 +24,7 @@ simulator.pressKey(KEY_ENTER)
 simulator.screenshot("/screenshots/system-em-test.png")
 simulator.pressKey(KEY_RTN, 1)
 
-for _, name in ipairs(LUA_FN_SCRIPTS) do
+for _, name in ipairs(LUA_EM_SCRIPT) do
   os.rmtree("RADIO:/scripts/" .. name)
 end
 
