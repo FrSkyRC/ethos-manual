@@ -17,6 +17,7 @@ whose Markdown is generated rather than hand-written.
 # also gets no link, rather than a wrong one.
 SOURCE_FOLDER = {
     "fr": "french",
+    "pl": "polish",
     "en": None,
 }
 

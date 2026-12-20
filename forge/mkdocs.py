@@ -105,6 +105,12 @@ LANGUAGES = {
         "site_name": "Manuel Ethos",
         "site_description": "Documentation utilisateur de l'OS Ethos (FrSky)",
     },
+    "polish": {
+        "locale": "pl",
+        "name": "Polski",
+        "site_name": "Instrukcja ETHOS",
+        "site_description": "Instrukcja obsługi systemu ETHOS (FrSky)",
+    },
     "german": {"locale": "de", "name": "Deutsch"},
     "italian": {"locale": "it", "name": "Italiano"},
     "japanese": {"locale": "ja", "name": "日本語"},

@@ -19,12 +19,15 @@ extra_css:
   - extra.css
 exclude_docs: |
   # BEGIN GENERATED: EXCLUDE_DOCS
-  fr/forge/
-  fr/SUMMARY.md
-  fr/SUMMARY.nav.md
   en/forge/
   en/SUMMARY.md
   en/SUMMARY.nav.md
+  fr/forge/
+  fr/SUMMARY.md
+  fr/SUMMARY.nav.md
+  pl/forge/
+  pl/SUMMARY.md
+  pl/SUMMARY.nav.md
   # END GENERATED: EXCLUDE_DOCS
 
 # Top-level entries here must be named after their locale, capitalized
@@ -33,8 +36,9 @@ exclude_docs: |
 # directory's own SUMMARY.nav.md - re-run forge/mkdocs.py after editing one.
 nav:
   # BEGIN GENERATED: NAV
-  - Fr: fr/
   - En: en/
+  - Fr: fr/
+  - Pl: pl/
   # END GENERATED: NAV
 
 theme:
@@ -92,17 +96,22 @@ plugins:
       fallback_to_default: false
       languages:
         # BEGIN GENERATED: LANGUAGES
-        - locale: fr
-          name: Français
-          build: true
-          site_name: Manuel Ethos
-          site_description: Documentation utilisateur de l'OS Ethos (FrSky)
         - locale: en
           name: English
           build: true
           default: true
           site_name: Ethos Manual
           site_description: Ethos OS user documentation (FrSky)
+        - locale: fr
+          name: Français
+          build: true
+          site_name: Manuel Ethos
+          site_description: Documentation utilisateur de l'OS Ethos (FrSky)
+        - locale: pl
+          name: Polski
+          build: true
+          site_name: Instrukcja ETHOS
+          site_description: Instrukcja obsługi systemu ETHOS (FrSky)
         # END GENERATED: LANGUAGES
   - literate-nav:
       # Generated from SUMMARY.md by forge/mkdocs.py - re-run it after
