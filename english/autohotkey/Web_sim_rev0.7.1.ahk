@@ -140,7 +140,7 @@ try {
         throw Error("Ethos Online lost focus after window positioning.")
 
     ; Wait for the simulator's known ready-state pixel to remain stable.
-    WaitForSimulatorReady(UI.readyPixel, 0xFFB238, 120000, targetHwnd)
+    WaitForSimulatorReady(UI.readyPixel, 0xFFB238, 70000, targetHwnd)
 
     ; Allow the transient toast to disappear.
     Sleep(3500)
