@@ -386,7 +386,7 @@ StartActivityIndicator(hwnd) {
     monitorH := 38
     monitorX := winX + Floor((winW - monitorW) / 2)
     ; Chrome's tab/address header is above the 121px page-capture boundary.
-    monitorY := winY + 38
+    monitorY := winY + 44
     activityGui.Show("NA x" monitorX " y" monitorY " w" monitorW " h" monitorH)
 
     UpdateActivityMonitor()
@@ -412,8 +412,9 @@ ActivityPulse() {
 }
 
 HideActivityProgress() {
-    global activityGui
-    try activityGui.Hide()
+    ; Stop showing the loading bar, but keep the status monitor visible.
+    global activityBar
+    try activityBar.Visible := false
 }
 
 UpdateActivityMonitor() {
@@ -498,7 +499,7 @@ WaitForSimulatorReady(pt, expectedColor, timeoutMs := 30000, hwnd := 0) {
     ; Hide the header monitor while the modal question is displayed so it
     ; cannot cover the prompt. Restore it only if the user chooses Yes.
     SetTimer(ActivityPulse, 0)
-    HideActivityProgress()
+    try activityGui.Hide()
     answer := MsgBox(promptText, "Ethos simulator readiness", "YesNo Icon?")
 
     if (answer = "Yes") {
