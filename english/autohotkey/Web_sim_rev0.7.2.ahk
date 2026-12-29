@@ -4,7 +4,7 @@ SetTitleMatchMode(2)
 #Include ImagePut.ahk
 
 ; Ethos Online screenshot capture
-; rev0.6 - one script for native Windows 11 and Windows 11 in Parallels.
+; rev0.7.2 - readiness confirmation, diagnostic summary and non-obstructive activity indicator.
 ;
 ; Keep ImagePut.ahk beside this script. The INI file is read from the
 ; same directory as this script.
@@ -139,17 +139,24 @@ try {
     if !WinWaitActive(hwndTitle, , 5)
         throw Error("Ethos Online lost focus after window positioning.")
 
+    ; Show a compact, click-through activity monitor in Chrome's header.
+    ; The screenshot crop begins below the header, so it cannot enter captures.
+    StartActivityIndicator(targetHwnd)
+
     ; Wait for the simulator's known ready-state pixel to remain stable.
-    WaitForSimulatorReady(UI.readyPixel, 0xFFB238, 70000, targetHwnd)
+    readyResult := WaitForSimulatorReady(UI.readyPixel, 0xFFB238, 70000, targetHwnd)
+    SetActivityStatus("Simulator ready. Preparing screenshots...")
 
     ; Allow the transient toast to disappear.
     Sleep(3500)
 
     ; Screenshot : startup/reset page.
+    SetActivityStatus("Capturing startup screenshot...")
     targetPath := ScreenshotsPath . "\websim-reset=all.png"
     CaptureWindow(targetHwnd, targetPath, 0)
 
     ; Open the radio-language dialog.
+    SetActivityStatus("Selecting radio language...")
     ClickAt(UI.radioLangDialogBtn)
     Sleep(250)
 
@@ -171,13 +178,16 @@ try {
     Sleep(2000)
 
     ; Screenshot : radio language selected.
+    SetActivityStatus("Capturing selected radio language...")
     targetPath := ScreenshotsPath . "\websim-radio-language.png"
     CaptureWindow(targetHwnd, targetPath, 0)
 
+    SetActivityStatus("Confirming radio language...")
     ClickAt(UI.radioLangOkBtn)
     Sleep(2000)
 
     ; Screenshot : radio language confirmed.
+    SetActivityStatus("Capturing confirmed radio language...")
     targetPath := ScreenshotsPath . "\websim-radio-language-ok.png"
     CaptureWindow(targetHwnd, targetPath, 0)
 
@@ -189,8 +199,18 @@ try {
             throw Error("Screenshot file is empty:`n" filePath)
     }
 
+    StopActivityIndicator()
+
+    readinessSummary := readyResult.status = "passed"
+        ? "Passed (four consecutive colour matches)"
+        : "Continued after timeout (user confirmed simulator loaded)"
+
     MsgBox(
         "Screenshot capture completed successfully."
+        . "`n`nSimulator readiness: " readinessSummary
+        . "`nReadiness pixel: [" readyResult.x ", " readyResult.y "]"
+        . "`nExpected colour: " readyResult.expectedColor
+        . "`nActual colour: " readyResult.actualColor
         . "`n`nEnvironment-independent window size: " targetW " x " targetH
         . "`nRadio language: " lang
         . "`nScreenshots saved to:`n" ScreenshotsPath,
@@ -198,6 +218,7 @@ try {
         "Iconi"
     )
 } catch Error as err {
+    StopActivityIndicator()
     MsgBox(
         "Ethos Online screenshot capture failed."
         . "`n`n" err.Message,
@@ -242,10 +263,12 @@ CaptureWindow(hwnd, outputPath, cropCoords := 0) {
     GetTrueWinPos(hwnd, &winX, &winY, &winW, &winH)
 
     if (cropCoords = 0) {
-        cropX := 0
+        ; Inset the default capture by one pixel at the left and right
+        ; edges, and trim the bottom edge to remove the DWM grab-border.
+        cropX := 1
         cropY := CHROME_TOP_OFFSET
-        cropRight := winW
-        cropBottom := winH
+        cropRight := winW - 1
+        cropBottom := winH - 1
     } else {
         if !(cropCoords is Array) || cropCoords.Length != 4
             throw Error("CaptureWindow crop must be [left, top, right, bottom].")
@@ -337,7 +360,80 @@ GetTrueWinPos(hwnd, &x, &y, &w, &h) {
  * Pixel coordinates are window-relative. Requiring several consecutive
  * matches avoids accepting a brief/transient loading-state colour.
  */
+; -------------------- Chrome-header activity monitor --------------------
+; A small always-on-top, click-through monitor is positioned in the middle
+; of Chrome's header. The screenshot crop starts below this area, so the
+; monitor is never included in captured images. It is hidden before the
+; readiness question is displayed and restored only if the user confirms.
+
+StartActivityIndicator(hwnd) {
+    global activityFrame, activityStatus, activityProgressValue
+    global activityGui, activityLabel, activityBar, activityHwnd
+
+    activityFrame := 0
+    activityProgressValue := 0
+    activityStatus := "Waiting for simulator to load..."
+    activityHwnd := hwnd
+
+    activityGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20")
+    activityGui.BackColor := "202830"
+    activityGui.SetFont("s9 cFFFFFF", "Segoe UI")
+    activityLabel := activityGui.AddText("x8 y5 w300 h18 Center", activityStatus)
+    activityBar := activityGui.AddProgress("x8 y25 w300 h7 c4AA3DF Background404850", 0)
+
+    GetTrueWinPos(hwnd, &winX, &winY, &winW, &winH)
+    monitorW := 316
+    monitorH := 38
+    monitorX := winX + Floor((winW - monitorW) / 2)
+    ; Chrome's tab/address header is above the 121px page-capture boundary.
+    monitorY := winY + 38
+    activityGui.Show("NA x" monitorX " y" monitorY " w" monitorW " h" monitorH)
+
+    UpdateActivityMonitor()
+    SetTimer(ActivityPulse, 250)
+}
+
+SetActivityProgress(value) {
+    global activityProgressValue
+    activityProgressValue := Max(0, Min(100, Round(value)))
+    UpdateActivityMonitor()
+}
+
+SetActivityStatus(message) {
+    global activityStatus
+    activityStatus := message
+    UpdateActivityMonitor()
+}
+
+ActivityPulse() {
+    global activityFrame
+    activityFrame := Mod(activityFrame + 1, 4)
+    UpdateActivityMonitor()
+}
+
+HideActivityProgress() {
+    global activityGui
+    try activityGui.Hide()
+}
+
+UpdateActivityMonitor() {
+    global activityFrame, activityStatus, activityProgressValue
+    global activityLabel, activityBar
+    frames := ["|", "/", "-", "\"]
+    try {
+        activityLabel.Value := frames[activityFrame + 1] "  " activityStatus
+        activityBar.Value := activityProgressValue
+    }
+}
+
+StopActivityIndicator() {
+    global activityGui
+    SetTimer(ActivityPulse, 0)
+    try activityGui.Destroy()
+}
+
 WaitForSimulatorReady(pt, expectedColor, timeoutMs := 30000, hwnd := 0) {
+    global activityGui, activityHwnd
     targetX := ScaleX(pt[1])
     targetY := ScaleY(pt[2])
     startTime := A_TickCount
@@ -346,6 +442,11 @@ WaitForSimulatorReady(pt, expectedColor, timeoutMs := 30000, hwnd := 0) {
     lastError := ""
 
     while (A_TickCount - startTime <= timeoutMs) {
+        elapsed := A_TickCount - startTime
+        progress := Min(99, Round((elapsed / timeoutMs) * 100))
+        SetActivityProgress(progress)
+        SetActivityStatus("Waiting for simulator... " Round((timeoutMs - elapsed) / 1000) "s remaining")
+
         if (hwnd && !WinExist("ahk_id " hwnd))
             throw Error("Ethos Online closed while waiting for simulator.")
 
@@ -364,7 +465,15 @@ WaitForSimulatorReady(pt, expectedColor, timeoutMs := 30000, hwnd := 0) {
                 consecutiveMatches += 1
                 if (consecutiveMatches >= 4) {
                     Sleep(300)
-                    return true
+                    HideActivityProgress()
+                    SetActivityStatus("Simulator ready. Preparing screenshots...")
+                    return {
+                        status: "passed",
+                        x: targetX,
+                        y: targetY,
+                        expectedColor: Format("0x{:06X}", expectedColor),
+                        actualColor: lastColor
+                    }
                 }
             } else {
                 consecutiveMatches := 0
@@ -377,14 +486,45 @@ WaitForSimulatorReady(pt, expectedColor, timeoutMs := 30000, hwnd := 0) {
         Sleep(250)
     }
 
+    SetActivityProgress(100)
+    SetActivityStatus("Readiness timed out. Waiting for your confirmation...")
+    promptText := "The simulator readiness check timed out."
+        . "`n`nExpected colour: " Format("0x{:06X}", expectedColor)
+        . "`nLast actual colour: " lastColor
+        . "`nSample coordinates: [" targetX ", " targetY "]"
+        . (lastError != "" ? "`nPixel error: " lastError : "")
+        . "`n`nHas the Ethos simulator finished loading and is it visible?"
+
+    ; Hide the header monitor while the modal question is displayed so it
+    ; cannot cover the prompt. Restore it only if the user chooses Yes.
+    SetTimer(ActivityPulse, 0)
+    HideActivityProgress()
+    answer := MsgBox(promptText, "Ethos simulator readiness", "YesNo Icon?")
+
+    if (answer = "Yes") {
+        SetActivityStatus("User confirmed simulator is loaded. Preparing screenshots...")
+        GetTrueWinPos(activityHwnd, &winX, &winY, &winW, &winH)
+        monitorW := 316
+        monitorH := 38
+        monitorX := winX + Floor((winW - monitorW) / 2)
+        monitorY := winY + 38
+        activityGui.Show("NA x" monitorX " y" monitorY " w" monitorW " h" monitorH)
+        SetTimer(ActivityPulse, 250)
+        return {
+            status: "continued",
+            x: targetX,
+            y: targetY,
+            expectedColor: Format("0x{:06X}", expectedColor),
+            actualColor: lastColor
+        }
+    }
+
     throw Error(
-        "Timed out waiting for the Ethos simulator."
-        . "`n`nExpected colour: "
-        . Format("0x{:06X}", expectedColor)
-        . "`nActual colour: " lastColor
-        . "`nSample coordinates: " targetX ", " targetY
-        . "`nConsecutive matches: " consecutiveMatches
-        . "`nPixel error: " lastError
+        "User chose not to continue after the simulator readiness timeout."
+        . "`nExpected colour: " Format("0x{:06X}", expectedColor)
+        . "`nLast actual colour: " lastColor
+        . "`nSample coordinates: [" targetX ", " targetY "]"
+        . (lastError != "" ? "`nPixel error: " lastError : "")
     )
 }
 
