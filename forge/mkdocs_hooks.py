@@ -8,8 +8,13 @@ src_uri is e.g. "fr/model-setup/mixes.md" and mkdocs's own edit_url ends up
 pointing at github.com/.../edit/26.1/fr/model-setup/mixes.md - a path that
 doesn't exist in the repo. This rewrites it to the real file
 (french/model-setup/mixes.md), and drops the link entirely for languages
-whose Markdown is generated rather than hand-written.
+whose Markdown is generated rather than hand-written - except for their
+hand-written pages, which live in <language>/pages/.
 """
+
+import os
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # docs/<locale> -> the real source folder in the repo.
 # None means "generated, not meant to be edited on GitHub" (english/markdown/
@@ -21,6 +26,12 @@ SOURCE_FOLDER = {
     "en": None,
 }
 
+# docs/<locale> -> hand-written pages merged into generated Markdown by
+# forge/mkdocs.py.
+HANDWRITTEN_FOLDER = {
+    "en": "english/pages",
+}
+
 # Branch the docs site is built and deployed from (see .github/workflows/mkdocs.yml).
 EDIT_BRANCH = "26.1"
 
@@ -28,6 +39,9 @@ EDIT_BRANCH = "26.1"
 def on_page_context(context, page, config, nav):
     locale, _, rel = page.file.src_uri.partition("/")
     folder = SOURCE_FOLDER.get(locale)
+    handwritten = HANDWRITTEN_FOLDER.get(locale)
+    if handwritten and os.path.isfile(os.path.join(REPO_ROOT, handwritten, rel)):
+        folder = handwritten
     if folder and rel and config.repo_url:
         page.edit_url = f"{config.repo_url.rstrip('/')}/edit/{EDIT_BRANCH}/{folder}/{rel}"
     else:

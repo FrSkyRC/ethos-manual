@@ -57,6 +57,12 @@ already has); everything else - theme, markdown_extensions, the explanatory
 comments - is left exactly as it is. This keeps those blocks in sync with
 LANGUAGES/docs/ without turning the whole file into a black box.
 
+--- Hand-written pages next to generated ones ---
+english/markdown/ is generated from the .odt and gitignored, so a page can't
+be added there directly. Hand-written pages for such a language live in
+<language>/pages/ instead (with their own SUMMARY.md); this script copies
+them into the generated folder and appends their entries to its SUMMARY.md.
+
 Example:
     python forge/mkdocs.py          # every language with a SUMMARY.md
     python forge/mkdocs.py french   # just one (mkdocs.yml still reflects
@@ -121,6 +127,10 @@ LANGUAGES = {
 # hold its own SUMMARY.md, checked in this order.
 DOCS_ROOT_CANDIDATES = ("markdown", "")
 
+# Hand-written pages of a language whose Markdown is otherwise generated
+# (see merge_handwritten_pages).
+HANDWRITTEN_DIR = "pages"
+
 
 def find_docs_root(name):
     """Returns the directory (relative to the repo root) that actually holds
@@ -156,6 +166,32 @@ def link_locale(locale, docs_root):
         print(f"Linked docs/{locale} -> {docs_root}/")
 
 
+def merge_handwritten_pages(name, docs_root):
+    """Copies <name>/pages/ into the generated docs_root and appends the
+    bullets of its SUMMARY.md to the generated one. Does nothing for a
+    language without a pages/ folder or whose Markdown isn't generated.
+    Entries already present are not added twice, but renamed or deleted
+    pages are not cleaned up: re-run odt_to_markdown.py after such a change."""
+    pages_dir = os.path.join(REPO_ROOT, name, HANDWRITTEN_DIR)
+    pages_summary = os.path.join(pages_dir, "SUMMARY.md")
+    if docs_root == name or not os.path.isfile(pages_summary):
+        return
+    target = os.path.join(REPO_ROOT, docs_root)
+    shutil.copytree(pages_dir, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("SUMMARY*.md"))
+
+    with open(pages_summary, encoding="utf-8") as f:
+        entries = [line.rstrip() for line in f if line.lstrip().startswith("* [")]
+    summary_path = os.path.join(target, "SUMMARY.md")
+    with open(summary_path, encoding="utf-8") as f:
+        summary = f.read().rstrip("\n")
+    existing = set(summary.splitlines())
+    missing = [entry for entry in entries if entry not in existing]
+    if missing:
+        with open(summary_path, "w", encoding="utf-8") as f:
+            f.write("\n".join([summary] + missing) + "\n")
+    print(f"Merged {name}/{HANDWRITTEN_DIR}/ -> {docs_root}/ ({len(entries)} page(s))")
+
+
 def generate_nav(summary_path):
     with open(summary_path, encoding="utf-8") as f:
         lines = f.readlines()
@@ -178,6 +214,7 @@ def setup_language(name):
     if docs_root is None:
         return False
     link_locale(meta["locale"], docs_root)
+    merge_handwritten_pages(name, docs_root)
     generate_nav(os.path.join(REPO_ROOT, docs_root, "SUMMARY.md"))
     return True
 
